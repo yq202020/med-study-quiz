@@ -81,8 +81,9 @@ h1{font:700 clamp(22px,3vw,30px)/1.5 "Songti SC","Noto Serif CJK SC","SimSun",se
 .exam-option.incorrect{background:#f7e8e1;color:var(--red)}
 .exam-question .actions{margin:9px 0 0}
 @media(max-width:380px){.exam-setting{grid-template-columns:minmax(0,1fr) 56px 72px;gap:5px}}
+.subject-nav{max-width:1120px;margin:auto;padding:6px 30px;display:flex;gap:6px;flex-wrap:wrap}.subject-nav a{color:var(--accent,#244f40);padding:8px 12px;text-decoration:none;border-radius:8px;line-height:1.3}.subject-nav a[aria-current=page]{font-weight:700;background:var(--soft,#e8eee5)}.subject-nav a:focus-visible{outline:2px solid var(--accent,#244f40)}@media(max-width:680px){.subject-nav{padding-inline:12px}}
 </style>
-<header><div class="head"><div class="brand"><strong>中药学</strong></div><span class="total" id="total"></span></div></header>
+<header><div class="head"><div class="brand"><strong>中药学</strong></div><span class="total" id="total"></span></div><nav class="subject-nav" aria-label="切换学科"><a href="../">课程首页</a><a href="../histology/">组织学与胚胎学</a><a href="../tcm/" aria-current="page">中药学</a><a href="../immunology/">医学免疫学</a><a href="../physiology/">生理学</a><a href="../biochemistry/">生物化学</a></nav></header>
 <main>
 <aside><h2>练习范围</h2><select class="jump chapter" id="chapter" aria-label="按章节筛选"></select><nav id="types" aria-label="题型"></nav><nav class="tools" id="review" aria-label="复习范围"></nav></aside>
 <section class="panel" id="panel" aria-label="当前练习"></section>
