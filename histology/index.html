@@ -154,6 +154,7 @@ function shuffle() {
   go(queue[0], true);
 }
 function render() {
+  rememberSession();
   renderNav();
   showReviewSummary();
   panel.replaceChildren();
@@ -254,7 +255,7 @@ function render() {
 }
 const day = 86400000;
 const reviewMode = '今日复习';
-const reviewDrafts = new Map();
+
 const reviewChecks = new Map();
 const relatedTopics = [
   /黄芩|黄连|黄柏/, /煎服|先煎|后下|包煎|另煎|烊化/, /止痛|痛经/, /止泻|泄泻/,
@@ -331,8 +332,8 @@ function answerDraft(q) {
   const label = node('label', '先写要点，再对照答案', 'study-draft');
   const input = node('textarea');
   input.rows = 3;
-  input.value = reviewDrafts.get(q.id) || '';
-  input.addEventListener('input', () => reviewDrafts.set(q.id, input.value));
+  input.value = recall('draft/' + q.id) || '';
+  input.addEventListener('input', () => remember('draft/' + q.id, input.value));
   label.append(input);
   return label;
 }
@@ -342,7 +343,7 @@ function answerChecklist(q, text) {
   if (points.length < 2 || points.length > 12) return null;
   const fieldset = node('fieldset', null, 'study-checklist');
   fieldset.append(node('legend', '勾选你写到的要点'));
-  if (!reviewChecks.has(q.id)) reviewChecks.set(q.id, new Set());
+  if (!reviewChecks.has(q.id)) reviewChecks.set(q.id, new Set(recall('checks/' + q.id) || []));
   const checked = reviewChecks.get(q.id);
   const status = node('div', null, 'quiet');
   status.setAttribute('role', 'status');
@@ -355,6 +356,7 @@ function answerChecklist(q, text) {
     box.addEventListener('change', () => {
       if (box.checked) checked.add(index);
       else checked.delete(index);
+      remember('checks/' + q.id, [...checked]);
       showCount();
     });
     label.append(box, node('span', point));
@@ -380,6 +382,35 @@ document.addEventListener('keydown', event => {
   target.click();
 });
 
+function remember(key, value) {
+  try { localStorage.setItem(storageKey + '/' + key, JSON.stringify(value)); }
+  catch { storageFailed = true; }
+}
+function recall(key) {
+  try { return JSON.parse(localStorage.getItem(storageKey + '/' + key)); }
+  catch { return null; }
+}
+function rememberSession() {
+  remember('session', {current, order, queue, filter, mistakeList, selected, revealed, assessment});
+}
+function resumeSession() {
+  const state = recall('session');
+  if (state && Array.isArray(state.order) && Array.isArray(state.queue)) {
+    const known = new Set(state.order.filter(id => byId.has(id)));
+    order = [...known, ...order.filter(id => !known.has(id))];
+    queue = state.queue.filter(id => byId.has(id));
+    filter = state.filter;
+    mistakeList = Boolean(state.mistakeList);
+    if (byId.has(state.current)) {
+      current = state.current;
+      selected = state.selected || '';
+      revealed = Boolean(state.revealed);
+      assessment = state.assessment;
+    }
+  }
+}
+
+resumeSession();
 render();
 </script>
 </html>
