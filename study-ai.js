@@ -6,10 +6,12 @@
     <form class="study-ai-form">
       <h2 id="study-ai-title">AI 解答</h2>
       <p data-question></p>
+      <details><summary>API 配置</summary>
       <label>API 地址 <input name="endpoint" placeholder="https://服务地址/v1" required></label>
       <label>模型 <input name="model" placeholder="服务商提供的模型 ID" required></label>
       <label>API Key（代理不需要时可留空） <input name="key" type="password" autocomplete="off" spellcheck="false"></label>
-      <small>生成时会把当前题干、选项和参考答案发给你填写的服务。密钥仅保留在当前页面内存。</small>
+      <small>生成时会把当前题干、选项和参考答案发给你填写的服务。配置和密钥保存在此浏览器，供本站各学科共用。</small>
+      </details>
       <div class="study-ai-controls">
         <button type="submit">生成解答</button>
         <button type="button" data-close>关闭</button>
@@ -32,6 +34,7 @@
   document.head.append(style);
   document.body.append(dialog);
   const form = dialog.querySelector('form');
+  const settings = form.querySelector("details");
   const endpoint = form.elements.endpoint;
   const model = form.elements.model;
   const key = form.elements.key;
@@ -39,10 +42,13 @@
   const status = form.querySelector('[role=status]');
   const output = form.querySelector('[data-result]');
   const storageKey = 'study-ai-settings-v1';
+  let configured = false;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
     endpoint.value = saved.endpoint || '';
     model.value = saved.model || '';
+    key.value = saved.key || '';
+    configured = saved.configured === true && Boolean(endpoint.value && model.value);
   } catch {}
   let question;
   let activeRequest;
@@ -75,12 +81,15 @@
       url = apiUrl(endpoint.value);
       if (!model.value.trim()) throw new Error('请填写模型 ID。');
     } catch (error) {
+      settings.open = true;
       status.textContent = error instanceof TypeError ? '请填写有效的 HTTPS API 地址。' : error.message;
       return;
     }
+    configured = true;
+    let storageNotice = '';
     try {
-      localStorage.setItem(storageKey, JSON.stringify({endpoint: endpoint.value.trim(), model: model.value.trim()}));
-    } catch {}
+      localStorage.setItem(storageKey, JSON.stringify({configured, endpoint: endpoint.value.trim(), model: model.value.trim(), key: key.value.trim()}));
+    } catch { storageNotice = '浏览器无法保存 API 配置。'; }
     const request = new AbortController();
     activeRequest = request;
     submit.disabled = true;
@@ -111,12 +120,13 @@
       if (activeRequest !== request) return;
       output.textContent = content;
       output.hidden = false;
-      status.textContent = '已生成';
+      status.textContent = '已生成。' + storageNotice;
     } catch (error) {
       if (activeRequest !== request) return;
       status.textContent = request.signal.aborted ? '请求超时，可以重试。'
         : error instanceof TypeError ? '连接失败。请检查 API 地址、网络及服务端的跨域设置。'
         : error.message;
+      if (storageNotice) status.textContent += ' ' + storageNotice;
     } finally {
       clearTimeout(timer);
       if (activeRequest === request) cancel();
@@ -137,7 +147,9 @@
       status.textContent = '';
       output.hidden = true;
       output.textContent = '';
+      settings.open = !configured;
       dialog.showModal();
+      if (configured) form.requestSubmit();
     });
     return button;
   };
